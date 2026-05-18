@@ -1,0 +1,15 @@
+<svg width="320" height="320" viewBox="0 0 320 320" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc">
+  <title id="title">Radix mark</title>
+  <desc id="desc">A geometric root and node mark for the Radix local-first agent.</desc>
+  <rect width="320" height="320" rx="40" fill="#101820"/>
+  <path d="M160 58v204" stroke="#F2C14E" stroke-width="16" stroke-linecap="round"/>
+  <path d="M160 160 88 104" stroke="#58B09C" stroke-width="16" stroke-linecap="round"/>
+  <path d="M160 160 232 104" stroke="#58B09C" stroke-width="16" stroke-linecap="round"/>
+  <path d="M160 205 104 252" stroke="#E4572E" stroke-width="16" stroke-linecap="round"/>
+  <path d="M160 205 216 252" stroke="#E4572E" stroke-width="16" stroke-linecap="round"/>
+  <circle cx="160" cy="58" r="22" fill="#F2C14E"/>
+  <circle cx="88" cy="104" r="18" fill="#58B09C"/>
+  <circle cx="232" cy="104" r="18" fill="#58B09C"/>
+  <circle cx="104" cy="252" r="18" fill="#E4572E"/>
+  <circle cx="216" cy="252" r="18" fill="#E4572E"/>
+</svg>

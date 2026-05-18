@@ -1,0 +1,168 @@
+---
+import '../styles/global.css';
+
+const commands = [
+  ['radix tui', 'Open the terminal command center.'],
+  ['radix run "<goal>"', 'Run the local plan-act-reflect engine.'],
+  ['radix daemon start', 'Start the local HTTP daemon.'],
+  ['radix guardrails status', 'Inspect sandbox and network posture.'],
+  ['radix memory search "<query>"', 'Search durable local memory.'],
+  ['radix workspace add <path>', 'Grant Radix a workspace root.'],
+];
+
+const modules = [
+  ['agent', 'Plan-act-reflect execution with run checkpoints.'],
+  ['memory', 'SQLite indexing plus JSONL provenance.'],
+  ['guardrails', 'Sandbox, network, write, and file-size decisions.'],
+  ['policy', 'Workspace root enforcement for file access.'],
+  ['llm', 'Ollama provider with deterministic local fallback.'],
+  ['tui', 'Ratatui command center for runs, memory, files, and status.'],
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Radix is a local-first Rust agent harness with memory, guardrails, a sandbox, CLI, daemon, and terminal command center."
+    />
+    <title>Radix Docs</title>
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="sidebar" aria-label="Documentation navigation">
+        <a class="brand" href="#top" aria-label="Radix docs home">
+          <img src="/radix-mark.svg" alt="" />
+          <span>Radix</span>
+        </a>
+        <nav>
+          <a href="#start">Start</a>
+          <a href="#architecture">Architecture</a>
+          <a href="#commands">Commands</a>
+          <a href="#guardrails">Guardrails</a>
+          <a href="#memory">Memory</a>
+          <a href="#development">Development</a>
+        </nav>
+      </aside>
+
+      <main id="top">
+        <section class="hero">
+          <div>
+            <p class="eyebrow">Local-first Rust agent harness</p>
+            <h1>Radix</h1>
+            <p class="lede">
+              Build agent workflows with lasting local memory, workspace-sandboxed file access,
+              explicit guardrails, an Ollama-first model layer, and a dense terminal command center.
+            </p>
+            <div class="actions" aria-label="Primary commands">
+              <a href="#start">Get started</a>
+              <a href="#guardrails">Review guardrails</a>
+            </div>
+          </div>
+          <figure class="hero-visual" aria-label="Radix local-first system map">
+            <img src="/radix-mark.svg" alt="Radix geometric root and node mark" />
+            <figcaption>CLI, TUI, daemon, memory, tools, and policy stay on the local machine.</figcaption>
+          </figure>
+        </section>
+
+        <section id="start" class="section">
+          <div class="section-heading">
+            <p class="eyebrow">Start</p>
+            <h2>Run Radix locally</h2>
+          </div>
+          <div class="code-grid">
+            <pre><code>cargo run -- --help</code></pre>
+            <pre><code>cargo run -- config show</code></pre>
+            <pre><code>cargo run -- run "summarize this workspace"</code></pre>
+            <pre><code>cargo run -- tui</code></pre>
+          </div>
+          <p>
+            Radix stores local state in <code>~/.radix</code>. Use <code>RADIX_HOME</code> to isolate
+            development data or run repeatable tests.
+          </p>
+          <pre><code>RADIX_HOME=/tmp/radix-dev cargo run -- config show</code></pre>
+        </section>
+
+        <section id="architecture" class="section">
+          <div class="section-heading">
+            <p class="eyebrow">Architecture</p>
+            <h2>Core subsystems</h2>
+          </div>
+          <div class="module-grid">
+            {modules.map(([name, description]) => (
+              <article>
+                <h3>{name}</h3>
+                <p>{description}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section id="commands" class="section">
+          <div class="section-heading">
+            <p class="eyebrow">Commands</p>
+            <h2>CLI surface</h2>
+          </div>
+          <div class="command-list">
+            {commands.map(([command, description]) => (
+              <article>
+                <code>{command}</code>
+                <p>{description}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section id="guardrails" class="section split">
+          <div>
+            <p class="eyebrow">Guardrails</p>
+            <h2>Sandbox by default</h2>
+            <p>
+              Radix evaluates file and network decisions before tool execution. The default posture
+              is <code>workspace-write</code>: reads and writes stay inside configured workspace roots,
+              remote network calls are blocked, and destructive actions require approval support.
+            </p>
+          </div>
+          <div class="spec-panel">
+            <dl>
+              <div><dt>Default mode</dt><dd>workspace-write</dd></div>
+              <div><dt>Network</dt><dd>local endpoints only</dd></div>
+              <div><dt>Write approval</dt><dd>required</dd></div>
+              <div><dt>Read limit</dt><dd>1 MiB</dd></div>
+            </dl>
+          </div>
+        </section>
+
+        <section id="memory" class="section split">
+          <div>
+            <p class="eyebrow">Memory</p>
+            <h2>Durable and inspectable</h2>
+            <p>
+              SQLite stores indexed memory and run metadata. JSONL event streams preserve raw
+              provenance for local inspection, backup, and future compaction.
+            </p>
+          </div>
+          <pre><code>~/.radix/config.toml
+~/.radix/memory.sqlite
+~/.radix/events/*.jsonl</code></pre>
+        </section>
+
+        <section id="development" class="section">
+          <div class="section-heading">
+            <p class="eyebrow">Development</p>
+            <h2>Project checks</h2>
+          </div>
+          <div class="code-grid">
+            <pre><code>cargo fmt</code></pre>
+            <pre><code>cargo check</code></pre>
+            <pre><code>cargo test</code></pre>
+            <pre><code>cd docs && npm run build</code></pre>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

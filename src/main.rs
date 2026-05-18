@@ -122,7 +122,7 @@ async fn main() -> Result<()> {
     let events = EventLog::new(config.events_dir())?;
 
     match cli.command {
-        Commands::Tui => tui::run(config, memory).await,
+        Commands::Tui => tui::run(config, memory, events).await,
         Commands::Run { goal } => {
             let provider =
                 OllamaProvider::new(config.ollama.endpoint.clone(), config.ollama.model.clone());
