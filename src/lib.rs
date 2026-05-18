@@ -1,6 +1,7 @@
 pub mod agent;
 pub mod config;
 pub mod daemon;
+pub mod guardrails;
 pub mod llm;
 pub mod memory;
 pub mod policy;

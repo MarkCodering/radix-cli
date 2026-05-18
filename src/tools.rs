@@ -26,6 +26,19 @@ impl FileTools {
 
     pub fn read(&self, path: PathBuf) -> Result<String> {
         let path = self.policy.check_file_access(&path, FileAction::Read)?;
+        if let Some(limit) = self.policy.max_file_read_bytes() {
+            let bytes = fs::metadata(&path)
+                .with_context(|| format!("could not inspect {}", path.display()))?
+                .len();
+            if bytes > limit {
+                anyhow::bail!(
+                    "guardrail blocked file.read: {} is {} bytes, above {} byte limit",
+                    path.display(),
+                    bytes,
+                    limit
+                );
+            }
+        }
         fs::read_to_string(&path).with_context(|| format!("could not read {}", path.display()))
     }
 
@@ -89,4 +102,33 @@ fn search_dir(root: &PathBuf, needle: &str, hits: &mut Vec<PathBuf>) -> Result<(
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        guardrails::{GuardrailsConfig, SandboxMode},
+        policy::WorkspacePolicy,
+    };
+    use std::sync::Arc;
+
+    #[test]
+    fn file_read_honors_guardrail_size_limit() {
+        let workspace = tempfile::tempdir().unwrap();
+        let path = workspace.path().join("large.txt");
+        fs::write(&path, "too large").unwrap();
+        let policy = WorkspacePolicy::with_guardrails(
+            vec![workspace.path().to_path_buf()],
+            GuardrailsConfig {
+                sandbox: SandboxMode::WorkspaceWrite,
+                max_file_read_bytes: 3,
+                ..GuardrailsConfig::default()
+            },
+        )
+        .unwrap();
+        let tools = FileTools::new(Arc::new(policy));
+
+        assert!(tools.read(path).is_err());
+    }
 }

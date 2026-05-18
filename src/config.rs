@@ -1,3 +1,4 @@
+use crate::guardrails::GuardrailsConfig;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -10,6 +11,8 @@ pub struct AppConfig {
     pub data_dir: PathBuf,
     pub daemon: DaemonConfig,
     pub ollama: OllamaConfig,
+    #[serde(default)]
+    pub guardrails: GuardrailsConfig,
     pub workspaces: Vec<PathBuf>,
 }
 
@@ -48,6 +51,7 @@ impl AppConfig {
                 endpoint: "http://localhost:11434".to_string(),
                 model: "llama3.1".to_string(),
             },
+            guardrails: GuardrailsConfig::default(),
             workspaces: vec![std::env::current_dir().context("could not read current directory")?],
         })
     }

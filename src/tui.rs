@@ -24,17 +24,19 @@ enum View {
     Memory,
     Files,
     Workspaces,
+    Guardrails,
     Config,
     Logs,
 }
 
 impl View {
-    fn all() -> [View; 6] {
+    fn all() -> [View; 7] {
         [
             View::Runs,
             View::Memory,
             View::Files,
             View::Workspaces,
+            View::Guardrails,
             View::Config,
             View::Logs,
         ]
@@ -46,6 +48,7 @@ impl View {
             View::Memory => "Memory",
             View::Files => "Files",
             View::Workspaces => "Workspaces",
+            View::Guardrails => "Guardrails",
             View::Config => "Config",
             View::Logs => "Logs",
         }
@@ -311,6 +314,26 @@ fn draw_center(frame: &mut Frame<'_>, app: &TuiApp, area: Rect) {
             .iter()
             .map(|root| Line::from(root.clone()))
             .collect(),
+        View::Guardrails => vec![
+            Line::from(format!("Enabled: {}", app.config.guardrails.enabled)),
+            Line::from(format!("Sandbox: {}", app.config.guardrails.sandbox)),
+            Line::from(format!(
+                "Network: {}",
+                if app.config.guardrails.allow_network {
+                    "allowed"
+                } else {
+                    "local endpoints only"
+                }
+            )),
+            Line::from(format!(
+                "Write approval required: {}",
+                app.config.guardrails.require_approval_for_writes
+            )),
+            Line::from(format!(
+                "Max file read bytes: {}",
+                app.config.guardrails.max_file_read_bytes
+            )),
+        ],
         View::Config => vec![
             Line::from(format!("Data dir: {}", app.config.data_dir.display())),
             Line::from(format!("Daemon: {}", app.config.daemon.bind)),
@@ -342,6 +365,7 @@ fn draw_context(frame: &mut Frame<'_>, app: &TuiApp, area: Rect) {
         Line::from(format!("Workspace roots: {}", app.config.workspaces.len())),
         Line::from("AI backend: Ollama local-first"),
         Line::from("Cloud fallback: disabled"),
+        Line::from(format!("Sandbox: {}", app.config.guardrails.sandbox)),
         Line::from(""),
         Line::from(Span::styled(
             "Policy",
@@ -349,8 +373,8 @@ fn draw_context(frame: &mut Frame<'_>, app: &TuiApp, area: Rect) {
                 .fg(Color::Green)
                 .add_modifier(Modifier::BOLD),
         )),
-        Line::from("Reads/searches stay inside workspace roots."),
-        Line::from("Destructive actions require approval support."),
+        Line::from("Guardrails enforce sandbox mode before file access."),
+        Line::from("Remote network calls are blocked unless enabled."),
     ];
     let paragraph = Paragraph::new(lines)
         .block(Block::default().title(" Context ").borders(Borders::ALL))

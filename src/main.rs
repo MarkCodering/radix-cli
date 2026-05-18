@@ -4,6 +4,7 @@ use radix::{
     agent::AgentEngine,
     config::AppConfig,
     daemon,
+    guardrails::SandboxMode,
     llm::OllamaProvider,
     memory::{EventLog, MemoryStore, SqliteMemoryStore},
     policy::ensure_workspace,
@@ -47,6 +48,11 @@ enum Commands {
         #[command(subcommand)]
         command: ConfigCommand,
     },
+    /// Inspect or update agent guardrails and sandbox mode.
+    Guardrails {
+        #[command(subcommand)]
+        command: GuardrailsCommand,
+    },
 }
 
 #[derive(Debug, Subcommand)]
@@ -84,6 +90,21 @@ enum WorkspaceCommand {
 enum ConfigCommand {
     /// Show the active local configuration.
     Show,
+}
+
+#[derive(Debug, Subcommand)]
+enum GuardrailsCommand {
+    /// Show active guardrails, sandbox mode, and network posture.
+    Status,
+    /// Set the file sandbox mode.
+    Sandbox {
+        #[arg(value_enum)]
+        mode: SandboxMode,
+    },
+    /// Enable guardrail enforcement.
+    Enable,
+    /// Disable guardrail enforcement.
+    Disable,
 }
 
 #[tokio::main]
@@ -168,5 +189,48 @@ async fn main() -> Result<()> {
             println!("{}", toml::to_string_pretty(&config)?);
             Ok(())
         }
+        Commands::Guardrails { command } => {
+            match command {
+                GuardrailsCommand::Status => print_guardrails(&config),
+                GuardrailsCommand::Sandbox { mode } => {
+                    config.guardrails.sandbox = mode;
+                    config.save()?;
+                    println!("Radix sandbox mode set to {}", mode);
+                }
+                GuardrailsCommand::Enable => {
+                    config.guardrails.enabled = true;
+                    config.save()?;
+                    println!("Radix guardrails enabled");
+                }
+                GuardrailsCommand::Disable => {
+                    config.guardrails.enabled = false;
+                    config.save()?;
+                    println!("Radix guardrails disabled");
+                }
+            }
+            Ok(())
+        }
     }
+}
+
+fn print_guardrails(config: &AppConfig) {
+    println!("Radix guardrails");
+    println!("enabled: {}", config.guardrails.enabled);
+    println!("sandbox: {}", config.guardrails.sandbox);
+    println!(
+        "network: {}",
+        if config.guardrails.allow_network {
+            "allowed"
+        } else {
+            "local endpoints only"
+        }
+    );
+    println!(
+        "write approval required: {}",
+        config.guardrails.require_approval_for_writes
+    );
+    println!(
+        "max file read bytes: {}",
+        config.guardrails.max_file_read_bytes
+    );
 }

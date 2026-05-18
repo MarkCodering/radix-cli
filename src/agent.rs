@@ -1,5 +1,6 @@
 use crate::{
     config::AppConfig,
+    guardrails::network_decision,
     llm::{DeterministicProvider, LlmProvider},
     memory::{EventLog, MemoryStore, SqliteMemoryStore},
     policy::WorkspacePolicy,
@@ -60,11 +61,20 @@ impl<P: LlmProvider> AgentEngine<P> {
         self.memory.record_run(&run_id, goal, "running", None)?;
         self.events.append(&run_id, "goal", &goal)?;
 
-        let policy = WorkspacePolicy::new(self.config.workspaces.clone())?;
+        let policy = WorkspacePolicy::with_guardrails(
+            self.config.workspaces.clone(),
+            self.config.guardrails.clone(),
+        )?;
         steps.push(AgentStep {
-            label: "workspace_policy".to_string(),
-            detail: format!("{} workspace root(s) active", policy.roots().len()),
+            label: "guardrails".to_string(),
+            detail: format!(
+                "{} workspace root(s) active; {}",
+                policy.roots().len(),
+                policy.sandbox_summary()
+            ),
         });
+        self.events
+            .append(&run_id, "guardrails", &policy.sandbox_summary())?;
 
         let memories = self.memory.search_memories(goal, 8)?;
         steps.push(AgentStep {
@@ -81,12 +91,22 @@ impl<P: LlmProvider> AgentEngine<P> {
         let plan_prompt = format!(
             "You are Radix, a local-first agent. Goal: {goal}\n\nRelevant memory:\n{memory_context}\n\nProduce a concise plan-act-reflect plan. Do not request cloud services."
         );
-        let plan = match self.provider.generate(&plan_prompt).await {
-            Ok(plan) => plan,
-            Err(error) => {
-                let fallback = DeterministicProvider.generate(&plan_prompt).await?;
-                format!("{fallback}\n\nOllama unavailable: {error}")
+        let network = network_decision(&self.config.guardrails, &self.config.ollama.endpoint);
+        self.events.append(&run_id, "network_guardrail", &network)?;
+        let plan = if network.allowed {
+            match self.provider.generate(&plan_prompt).await {
+                Ok(plan) => plan,
+                Err(error) => {
+                    let fallback = DeterministicProvider.generate(&plan_prompt).await?;
+                    format!("{fallback}\n\nOllama unavailable: {error}")
+                }
             }
+        } else {
+            let fallback = DeterministicProvider.generate(&plan_prompt).await?;
+            format!(
+                "{fallback}\n\nLLM endpoint blocked by guardrail: {}",
+                network.reason
+            )
         };
         steps.push(AgentStep {
             label: "plan".to_string(),
@@ -97,9 +117,13 @@ impl<P: LlmProvider> AgentEngine<P> {
         let reflection_prompt = format!(
             "Reflect on this Radix run. Goal: {goal}\nPlan:\n{plan}\nReturn a durable memory summary."
         );
-        let summary = match self.provider.generate(&reflection_prompt).await {
-            Ok(summary) => summary,
-            Err(_) => format!("Radix run completed locally for goal: {goal}"),
+        let summary = if network.allowed {
+            match self.provider.generate(&reflection_prompt).await {
+                Ok(summary) => summary,
+                Err(_) => format!("Radix run completed locally for goal: {goal}"),
+            }
+        } else {
+            format!("Radix run completed under sandbox guardrails for goal: {goal}")
         };
         steps.push(AgentStep {
             label: "reflection".to_string(),
